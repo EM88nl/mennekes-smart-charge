@@ -1,0 +1,19 @@
+services:
+  charger:
+    build: .
+    # Host networking: MQTT on localhost:1883, and the web app on ${PORT}.
+    network_mode: host
+    devices:
+      - /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0:/dev/serial/by-id/usb-1a86_USB_Serial-if00-port0
+    volumes:
+      - ./${DATA_FOLDER:-data}:/data
+    environment:
+      - SIMULATION=${SIMULATION:-false}
+      - PORT=${PORT:-3001}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request;urllib.request.urlopen('http://localhost:%s/api/health' % os.environ['PORT'])"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s

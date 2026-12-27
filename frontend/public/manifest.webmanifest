@@ -1,0 +1,9 @@
+{
+  "name": "Charger",
+  "short_name": "Charger",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#eef0f0",
+  "theme_color": "#353a3c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

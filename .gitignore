@@ -1,0 +1,8 @@
+.env
+data/
+data-sim/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+backend/static/
