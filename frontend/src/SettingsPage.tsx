@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, ApiError, Settings, State } from "./api";
 
+declare const __APP_VERSION__: string;
+
 export function SettingsPage({ state, onLogout }: { state: State; onLogout: () => void }) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [share, setShare] = useState(60);
@@ -108,6 +110,7 @@ export function SettingsPage({ state, onLogout }: { state: State; onLogout: () =
         <div className="row"><span className="muted">Ready-by time</span><span>On the Plan tab</span></div>
         <div className="row"><span className="muted">Prices, battery size, serial port</span><span>config.yaml on the server</span></div>
         <div className="row"><span className="muted">Mode</span><span>{state.simulation ? "Simulation" : "Live charger"}</span></div>
+        <div className="row"><span className="muted">Version</span><span>{__APP_VERSION__}</span></div>
         <button onClick={logout}>Log out on this device</button>
       </section>
     </>

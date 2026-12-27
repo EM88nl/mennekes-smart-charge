@@ -1,3 +1,5 @@
+name: mennekes-smart-charge
+
 services:
   charger:
     build: .

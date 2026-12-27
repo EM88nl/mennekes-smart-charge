@@ -1,4 +1,4 @@
-# Mennekes charger controller v2: design
+# Mennekes SmartCharge: design
 
 Date: 2026-12-27. Status: design approved, implementation not started.
 
@@ -184,9 +184,9 @@ offline indicator.
 
 ## 13. Rollout
 
-1. Build and run v2 with `SIMULATION=true` on port 3001 next to the old app.
+1. Build and run the new app with `SIMULATION=true` on port 3001 next to the old app.
 2. Switchover at an approved moment with no charging in progress: stop the old containers,
-   start v2 on the real serial port. The charger misses heartbeats for under a minute.
+   start the new app on the real serial port. The charger misses heartbeats for under a minute.
 3. First real session supervised: check status reads, one release change and one current
    change against the charger.
 4. The old app stays on disk, stopped, so going back is one command.
@@ -206,7 +206,7 @@ offline indicator.
 
 | # | Decision | Alternatives considered | Why |
 |---|---|---|---|
-| 1 | Replace the old app with a fresh v2; old code is reference only | Extend the old app; ignore the old code entirely | User's choice. Clean design for the new requirements, old app keeps running until switchover. |
+| 1 | Replace the old app with a fresh build; old code is reference only | Extend the old app; ignore the old code entirely | User's choice. Clean design for the new requirements, old app keeps running until switchover. |
 | 2 | Installable web app (PWA) | Native Android app; both | No APK to build or sideload; works on any device. |
 | 3 | SOC from Kia Connect with estimate and manual fallback | Manual or estimate only; via Home Assistant | Real SOC makes the plan accurate; the fallback keeps it working when the API fails. |
 | 4 | EPEX day-ahead plus configurable Zonneplan formula, pluggable provider | Frank Energie all-in prices; a supplier API | User is with Zonneplan, which has no public price API, and wants the supplier easy to change. |

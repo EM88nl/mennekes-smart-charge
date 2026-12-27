@@ -1,4 +1,6 @@
-# Charger v2
+# Mennekes SmartCharge
+
+Version 1.0.0.
 
 Smart charging controller for the Mennekes AMTRON Compact and a Kia Niro EV.
 Design and decisions: [DESIGN.md](DESIGN.md). Modbus details: [AMTRON-MODBUS.md](AMTRON-MODBUS.md).

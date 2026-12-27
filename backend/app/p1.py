@@ -23,7 +23,7 @@ class P1Mqtt:
         self._flow: tuple[float, float] | None = None
         self._flow_at = 0.0
         self._voltage: float | None = None
-        self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="charger-v2")
+        self._client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="mennekes-smart-charge")
         self._client.on_connect = self._on_connect
         self._client.on_message = self._on_message
         self._client.reconnect_delay_set(1, 60)

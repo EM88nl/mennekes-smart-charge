@@ -1,6 +1,6 @@
 [project]
 name = "charger"
-version = "2.0.0"
+version = "1.0.0"
 description = "Smart charging controller for the Mennekes AMTRON Compact"
 requires-python = ">=3.13"
 dependencies = [
