@@ -70,7 +70,7 @@ export function App() {
   return (
     <div className="app">
       <header>
-        <h1>Charger</h1>
+        <Logo />
         <div className="pills">
           {state?.simulation && <span className="pill warn">Simulation</span>}
           {!live && <span className="pill bad">No connection to server</span>}
@@ -122,7 +122,7 @@ function Login({ setup, onDone }: { setup: boolean; onDone: () => void }) {
   };
   return (
     <form className="login" onSubmit={submit}>
-      <h1>Charger</h1>
+      <Logo />
       <p className="muted">{setup ? "Choose a PIN for this app (4 to 12 digits)." : "Enter your PIN."}</p>
       <input
         type="password"
@@ -138,5 +138,27 @@ function Login({ setup, onDone }: { setup: boolean; onDone: () => void }) {
         {setup ? "Set PIN" : "Log in"}
       </button>
     </form>
+  );
+}
+
+function Logo() {
+  return (
+    <h1 className="logo" aria-label="Mennekes SmartCharge">
+      <svg className="logo-mark" viewBox="0 0 100 100" aria-hidden="true">
+        <rect width="100" height="100" fill="#c4012b" />
+        <path d="M-4 96 50 26 43 62 104 2" fill="none" stroke="var(--ground)" strokeWidth="9" strokeLinejoin="miter" />
+      </svg>
+      <span className="logo-text" aria-hidden="true">
+        <span className="logo-brand">MENNEKES</span>
+        <span className="logo-product">
+          Smart<b>Charge</b>
+          <svg viewBox="0 0 30 30" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="3" width="13" height="24" rx="2.5" stroke="#1a1a1a" />
+            <path d="M11.5 9 8 15.5h4.5L10 21" stroke="#c4012b" />
+            <path d="M17 19h3.5a2.5 2.5 0 0 0 2.500-2.500V11M20.500 11h5M21.800 11V7.500M24.200 11V7.500" stroke="#1a1a1a" />
+          </svg>
+        </span>
+      </span>
+    </h1>
   );
 }
