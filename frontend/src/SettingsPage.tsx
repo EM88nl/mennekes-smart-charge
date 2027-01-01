@@ -75,20 +75,6 @@ export function SettingsPage({ state, onLogout }: { state: State; onLogout: () =
         {message("solar")}
       </section>
 
-      <section className="card">
-        <div className="label">Target when the car does not report one</div>
-        <p className="muted small">The target is the charge limit set in the car. This value is used when Kia Connect cannot read it.</p>
-        <div className="row">
-          <span>Target</span>
-          <span className="stepper">
-            <button aria-label="Lower target" onClick={() => save("target", { target_soc: Math.max(20, settings.target_soc - 5) })}>−</button>
-            <strong>{settings.target_soc}%</strong>
-            <button aria-label="Raise target" onClick={() => save("target", { target_soc: Math.min(100, settings.target_soc + 5) })}>+</button>
-          </span>
-        </div>
-        {message("target")}
-      </section>
-
       <form className="card" onSubmit={saveKia}>
         <div className="label">Kia Connect</div>
         <p className="muted small">Used to read the battery level. The login is stored on your server only.</p>
@@ -106,13 +92,8 @@ export function SettingsPage({ state, onLogout }: { state: State; onLogout: () =
         {message("pin")}
       </form>
 
-      <section className="card rows">
-        <div className="row"><span className="muted">Ready-by time</span><span>On the Plan tab</span></div>
-        <div className="row"><span className="muted">Prices, battery size, serial port</span><span>config.yaml on the server</span></div>
-        <div className="row"><span className="muted">Mode</span><span>{state.simulation ? "Simulation" : "Live charger"}</span></div>
-        <div className="row"><span className="muted">Version</span><span>{__APP_VERSION__}</span></div>
-        <button onClick={logout}>Log out on this device</button>
-      </section>
+      <button className="logout" onClick={logout}>Log out on this device</button>
+      <p className="about">Mennekes SmartCharge <span>version {__APP_VERSION__}</span></p>
     </>
   );
 }

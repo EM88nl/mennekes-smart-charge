@@ -187,8 +187,10 @@ def create_app(ctx, lifespan=None) -> FastAPI:
 
     @app.post("/api/car/refresh", dependencies=[Depends(auth)])
     async def car_refresh():
-        ctx.tracker.request_poll(ctx.clock())
-        for _ in range(60):  # wait up to 30 s for the answer
+        # Ask the car itself, but not twice within five minutes: every request wakes it.
+        now, last = ctx.clock(), ctx.tracker._last_forced
+        ctx.tracker.request_poll(now, force=last is None or (now - last).total_seconds() >= 300)
+        for _ in range(120):  # wait up to 60 s for the answer
             await asyncio.sleep(0.5)
             if not ctx.tracker._busy:
                 break

@@ -321,3 +321,15 @@ def test_message_is_honest_while_the_guard_delays_a_start(rig):
     assert state["message"].startswith("Starts charging in")
     state = r.run(seconds=300)
     assert r.world.release == 1 and state["code"] == "boost"
+
+
+def test_fresh_car_reading_when_charging_stops(rig):
+    r = night(rig)
+    state = r.run(until=local(2026, 12, 28, 3))
+    assert state["charger"]["power_w"] > 500
+    assert state["car"]["estimated"]  # reading plus counted energy
+    assert r.world.forced_reads == 1  # asked at plug-in, not woken again while charging
+    state = r.run(until=MORNING)
+    assert r.world.forced_reads == 2  # once more, after charging stopped
+    assert not state["car"]["estimated"]
+    assert abs(state["car"]["soc"] - r.world.soc) < 0.6

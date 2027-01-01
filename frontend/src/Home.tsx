@@ -45,7 +45,7 @@ export function Home({ state, onState }: { state: State; onState: (s: State) => 
           <div>
             <div className={`hero soc-${socLevel}`}>{car.soc == null ? "–" : Math.round(car.soc)}<span>%</span></div>
             <div className="muted small">
-              State of Charge ({car.soc == null || car.source === "assumed" ? "unknown" : ago(car.reading_at, state.time)})
+              State of Charge ({car.soc == null || car.source === "assumed" ? "unknown" : car.estimated ? "estimated" : ago(car.reading_at, state.time)})
             </div>
             {car.range != null && <div className="range">Range about {car.range} {car.range_unit}</div>}
           </div>

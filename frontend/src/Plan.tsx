@@ -32,7 +32,7 @@ export function Plan({ state, onState }: { state: State; onState: (s: State) => 
     setNote("");
     try {
       const result = await api<State["car"]>("car/refresh", "POST");
-      setNote(result.kia_ok ? `Kia Connect says ${Math.round(result.soc ?? 0)}%.` : `Kia Connect failed: ${result.kia_error}`);
+      setNote(result.kia_ok ? `The car reports ${Math.round(result.soc ?? 0)}%.` : `Could not read the car: ${result.kia_error}. Set the battery level by hand below.`);
       onState(await api<State>("state"));
     } catch (err) {
       setNote(err instanceof ApiError ? err.message : "Could not reach the car service");
@@ -43,6 +43,8 @@ export function Plan({ state, onState }: { state: State; onState: (s: State) => 
 
   if (!plan) return <div className="center muted">No plan while the charger is offline.</div>;
   const done = plan.minutes_needed === 0;
+  // Typing the battery level is the fallback: only offered when the car could not be read.
+  const byHand = car.kia_ok === false || car.source === "assumed";
 
   return (
     <>
@@ -71,7 +73,7 @@ export function Plan({ state, onState }: { state: State; onState: (s: State) => 
 
       <section className="card rows">
         <div className="row">
-          <span>Target</span>
+          <span>{state.target.source === "car" ? "Target" : "Target (set by hand)"}</span>
           {state.target.source === "car" ? (
             <strong>{state.target.value}%</strong>
           ) : (
@@ -86,17 +88,19 @@ export function Plan({ state, onState }: { state: State; onState: (s: State) => 
           <label htmlFor="deadline">Ready by</label>
           <input id="deadline" type="time" defaultValue={settings.deadline} onBlur={(e) => e.target.value && e.target.value !== settings.deadline && save({ deadline: e.target.value })} />
         </div>
-        <form className="row" onSubmit={submitSoc}>
-          <label htmlFor="soc">Battery now ({car.soc == null ? "unknown" : `${Math.round(car.soc)}%`})</label>
-          <span className="inline">
-            <input id="soc" type="number" inputMode="numeric" min={0} max={100} placeholder="%" value={soc} onChange={(e) => setSoc(e.target.value)} />
-            <button disabled={soc === ""}>Set</button>
-          </span>
-        </form>
         <div className="row">
-          <span className="muted small">State of Charge from Kia Connect</span>
-          <button onClick={readCar} disabled={busy}>{busy ? "Asking…" : "Read from car"}</button>
+          <span>Battery now ({car.soc == null || car.source === "assumed" ? "unknown" : `${Math.round(car.soc)}%`})</span>
+          <button onClick={readCar} disabled={busy}>{busy ? "Asking the car…" : "Refresh"}</button>
         </div>
+        {byHand && (
+          <form className="row" onSubmit={submitSoc}>
+            <label htmlFor="soc">Set by hand</label>
+            <span className="inline">
+              <input id="soc" type="number" inputMode="numeric" min={0} max={100} placeholder="%" value={soc} onChange={(e) => setSoc(e.target.value)} />
+              <button disabled={soc === ""}>Set</button>
+            </span>
+          </form>
+        )}
         {note && <p className="muted small">{note}</p>}
       </section>
     </>

@@ -111,7 +111,7 @@ class Controller:
         delta, just_plugged, just_unplugged = self.recorder.tick(
             now, snap, plugged, mode, self.tracker.soc, soc_settled=not self.tracker.awaiting_first,
             solar_fraction=solar_fraction)
-        self.tracker.tick(now, plugged, just_plugged, just_unplugged)
+        self.tracker.tick(now, plugged, just_plugged, just_unplugged, charging=snap.power_w > 500)
         self.tracker.add_energy(now, delta)
         if just_plugged or just_unplugged:
             self.idle_since = self.car_stopped_at = self.latched_target = None

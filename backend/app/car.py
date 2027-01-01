@@ -1,7 +1,8 @@
 """Car state of charge: Kia Connect readings, with an estimate from delivered energy,
 manual entry, and an assumed low value when nothing is known.
 
-Kia Connect is only asked for the server-cached state. The car is never woken.
+Kia Connect is normally asked for the server-cached state only. The car is woken for a
+fresh reading at plug-in and once when charging stops (at most once an hour).
 """
 from __future__ import annotations
 
@@ -15,6 +16,11 @@ from .planner import UTC
 log = logging.getLogger("car")
 
 
+FRESH_DELAY = timedelta(minutes=2)
+FRESH_MIN_GAP = timedelta(hours=1)
+FIRST_WAIT = timedelta(seconds=150)  # a fresh reading from the car can take a minute or two
+
+
 class KiaClient:
     def __init__(self, car_cfg: dict, settings):
         self.car_cfg = car_cfg
@@ -22,9 +28,9 @@ class KiaClient:
         self._manager = None
         self._key = None
 
-    def fetch(self) -> tuple:
+    def fetch(self, force: bool = False) -> tuple:
         """Returns (soc, reading time, the car's AC charge limit, range, range unit).
-        Blocking; raises on failure."""
+        With force the car is asked for a fresh reading first. Blocking; raises on failure."""
         user, password = self.settings.get("kia_username"), self.settings.get("kia_password")
         if not user or not password:
             raise RuntimeError("Kia Connect is not set up")
@@ -42,6 +48,11 @@ class KiaClient:
             self._key = key
         try:
             self._manager.check_and_refresh_token()
+            if force:
+                try:
+                    self._manager.force_refresh_all_vehicles_states()
+                except Exception as exc:  # the cached state is still worth having
+                    log.warning("Fresh reading from the car failed: %s", exc)
             self._manager.update_all_vehicles_with_cached_state()
         except Exception:
             self._manager = None  # log in again next time
@@ -67,7 +78,9 @@ class SimKia:
     def __init__(self, world):
         self.world = world
 
-    def fetch(self):
+    def fetch(self, force: bool = False):
+        if force:
+            self.world.forced_reads = getattr(self.world, "forced_reads", 0) + 1
         limit = self.world.car_limit if self.world.report_limit else None
         soc = self.world.car_soc()
         return soc, self.world.clock(), limit, round(soc * 4.6), "km"
@@ -99,26 +112,32 @@ class SocTracker:
         self.awaiting_first = False  # first poll after plug-in has not returned yet
         self._first_since: datetime | None = None
         self._unplug_poll_at: datetime | None = None
+        self._was_charging = False
+        self._stopped_at: datetime | None = None  # charging stopped; fresh reading due
+        self._last_forced: datetime | None = None
         self._energy: deque[tuple[datetime, float]] = deque(maxlen=4000)
         self._lock = threading.Lock()
         self._busy = False
         self._result = None
 
     # --- polling ---------------------------------------------------------------
-    def request_poll(self, now: datetime) -> None:
+    def request_poll(self, now: datetime, force: bool = False) -> bool:
         with self._lock:
             if self._busy:
-                return
+                return False
             self._busy = True
         self.last_poll = now
+        if force:
+            self._last_forced = now
         if self.threaded:
-            threading.Thread(target=self._poll, daemon=True).start()
+            threading.Thread(target=self._poll, args=(force,), daemon=True).start()
         else:
-            self._poll()
+            self._poll(force)
+        return True
 
-    def _poll(self) -> None:
+    def _poll(self, force: bool = False) -> None:
         try:
-            result = ("ok", self.client.fetch())
+            result = ("ok", self.client.fetch(force=True) if force else self.client.fetch())
         except Exception as exc:
             log.warning("Kia Connect poll failed: %s", exc)
             result = ("error", str(exc) or exc.__class__.__name__)
@@ -126,15 +145,30 @@ class SocTracker:
             self._result = result
             self._busy = False
 
-    def tick(self, now: datetime, plugged: bool, just_plugged: bool, just_unplugged: bool) -> None:
+    def tick(self, now: datetime, plugged: bool, just_plugged: bool, just_unplugged: bool,
+             charging: bool = False) -> None:
+        # Charging stopped: two minutes later ask the car itself, so the estimate is replaced
+        # by a real reading. At most once an hour, because this wakes the car.
+        if self._was_charging and not charging and plugged:
+            self._stopped_at = now
+        if charging or not plugged:
+            self._stopped_at = None
+        self._was_charging = charging
+        fresh_due = (self._stopped_at is not None and now - self._stopped_at >= FRESH_DELAY
+                     and (self._last_forced is None or now - self._last_forced >= FRESH_MIN_GAP))
+
         if just_plugged:
             # The stored value predates the drive, so it cannot be trusted any more.
             self.awaiting_first, self._first_since = True, now
             with self._lock:
                 self._result = None
-            self.request_poll(now)
+            # Ask the car itself: Kia's stored report is usually from before or during the drive.
+            self.request_poll(now, force=True)
         elif just_unplugged:
             self._unplug_poll_at = now + timedelta(minutes=5)
+        elif fresh_due:
+            if self.request_poll(now, force=True):
+                self._stopped_at = None
         elif plugged and (self.last_poll is None or now - self.last_poll >= self.poll_interval):
             self.request_poll(now)
         elif self._unplug_poll_at and now >= self._unplug_poll_at:
@@ -160,7 +194,7 @@ class SocTracker:
                 self.kia_ok, self.kia_error = False, payload
                 if self.awaiting_first:
                     self._assume(now)
-        if self.awaiting_first and self._first_since and now - self._first_since > timedelta(seconds=90):
+        if self.awaiting_first and self._first_since and now - self._first_since > FIRST_WAIT:
             self._assume(now)  # the poll hangs; do not wait for it
 
     def _on_reading(self, soc: float, reading_at: datetime, now: datetime) -> None:
